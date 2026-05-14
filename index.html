@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>答疑·竞估通知文案生成器</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --primary: #5B4FCF;
+    --primary-dark: #4A3FB8;
+    --primary-light: #EDE9FF;
+    --accent: #FF6B6B;
+    --bg: #F5F3FF;
+    --card: #FFFFFF;
+    --text: #1A1A2E;
+    --text-light: #6B7280;
+    --border: #E5E7EB;
+    --success: #10B981;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  .container { max-width: 1600px; margin: 0 auto; }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 1.7rem;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 4px;
+  }
+  .header p {
+    font-size: 0.85rem;
+    color: var(--text-light);
+  }
+
+  /* Tab */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--card);
+    padding: 6px;
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(91,79,207,0.1);
+    margin-bottom: 20px;
+    max-width: 520px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .tab {
+    flex: 1;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.98rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    color: var(--text-light);
+    background: transparent;
+  }
+  .tab.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(91,79,207,0.38);
+  }
+  .tab:not(.active):hover { background: var(--primary-light); color: var(--primary); }
+
+  /* QA 布局：与竞估一致——左(供应商) 中(共用信息) 下(结果全宽) */
+  .layout-qa {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .layout-qa .col-result {
+    grid-column: 1 / -1;
+  }
+
+  /* 竞估布局：左(供应商+时间设置) 中(共用信息) 右(结果)，结果区全宽放下方 */
+  .layout-pitch {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .layout-pitch .col-result {
+    grid-column: 1 / -1;
+  }
+  /* 竞估左列里：供应商名单 + 时间设置上下排列 */
+  .pitch-left {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  @media (max-width: 1100px) {
+    .layout-qa { grid-template-columns: 220px 1fr 340px; }
+    .layout-pitch { grid-template-columns: 1fr; }
+    .layout-pitch .col-result { grid-column: auto; }
+  }
+  @media (max-width: 700px) {
+    .layout-qa { grid-template-columns: 1fr; }
+    .layout-qa .col-result { grid-column: auto; }
+  }
+
+  .col { display: flex; flex-direction: column; gap: 12px; }
+
+  .card {
+    background: var(--card);
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+  .card-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--primary);
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .card-title::before {
+    content: '';
+    display: inline-block;
+    width: 4px;
+    height: 14px;
+    background: var(--primary);
+    border-radius: 2px;
+  }
+
+  /* Form */
+  label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .field { margin-bottom: 11px; }
+  input, select, textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 9px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    background: #FAFAFE;
+    color: var(--text);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--primary);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(91,79,207,0.1);
+  }
+  textarea { resize: vertical; min-height: 90px; }
+  select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236B7280' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    padding-right: 32px;
+  }
+
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* Reminders */
+  .reminders-wrap { margin-top: 4px; }
+  .reminder-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+  .reminder-num {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--primary);
+    width: 18px;
+    flex-shrink: 0;
+  }
+  .reminder-item input { margin-bottom: 0; flex: 1; }
+  .btn-rm {
+    width: 28px; height: 28px;
+    border: none; border-radius: 7px;
+    background: #FEE2E2; color: var(--accent);
+    cursor: pointer; font-size: 1rem; line-height: 1;
+    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.2s;
+  }
+  .btn-rm:hover { background: #FECACA; }
+  .btn-add {
+    width: 100%; padding: 7px;
+    border: 1.5px dashed var(--primary); border-radius: 9px;
+    background: transparent; color: var(--primary);
+    font-size: 0.82rem; font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-add:hover { background: var(--primary-light); }
+
+  /* Action buttons */
+  .btn-group { display: flex; gap: 8px; margin-top: 14px; }
+  .btn {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 11px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(91,79,207,0.42);
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(91,79,207,0.52); }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* Results */
+  .result-empty {
+    text-align: center;
+    padding: 48px 24px;
+    color: var(--text-light);
+    font-size: 0.9rem;
+  }
+  .result-empty .icon { font-size: 3rem; margin-bottom: 12px; opacity: 0.45; }
+
+  /* 结果卡片网格：多列自适应 */
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 900px) {
+    .result-grid { grid-template-columns: 1fr; }
+  }
+  .notice-card {
+    background: #FAFAFE;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 18px;
+    position: relative;
+    transition: all 0.2s;
+    min-width: 0;
+  }
+  .notice-card:hover { border-color: var(--primary); box-shadow: 0 2px 12px rgba(91,79,207,0.09); }
+  .notice-card .supplier-tag {
+    display: inline-block;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 8px;
+  }
+  .notice-card pre {
+    font-family: inherit;
+    font-size: 0.87rem;
+    line-height: 1.75;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+  }
+  .btn-copy-single {
+    position: absolute;
+    top: 14px; right: 14px;
+    padding: 5px 14px;
+    border: 1.5px solid var(--primary);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--primary);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-copy-single:hover { background: var(--primary); color: #fff; }
+  .btn-copy-single.copied { background: var(--success); border-color: var(--success); color: #fff; }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .result-header h3 { font-size: 0.9rem; color: var(--text-light); font-weight: 600; }
+  .btn-copy-all {
+    padding: 7px 16px;
+    border: none;
+    border-radius: 9px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .btn-copy-all:hover { background: var(--primary-dark); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(70px);
+    background: #1A1A2E;
+    color: #fff;
+    padding: 11px 22px;
+    border-radius: 10px;
+    font-size: 0.86rem;
+    font-weight: 600;
+    transition: transform 0.3s ease;
+    z-index: 9999;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Preview table */
+  .preview-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8rem;
+    margin-top: 10px;
+  }
+  .preview-table th {
+    background: var(--primary-light);
+    color: var(--primary);
+    font-weight: 700;
+    padding: 7px 10px;
+    text-align: left;
+    border: 1px solid #DDD8FF;
+  }
+  .preview-table td {
+    padding: 6px 10px;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .preview-table tr:nth-child(even) td { background: #FAFAFE; }
+
+  .hint { font-size: 0.72rem; color: var(--text-light); margin-top: 3px; }
+
+  /* Tag select */
+  .tag-select { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+  .tag-option {
+    padding: 6px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 20px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+    background: #FAFAFE;
+    color: var(--text);
+  }
+  .tag-option:hover { border-color: var(--primary); }
+  .tag-option.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  /* Panel visibility */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>📋 答疑·竞估通知文案生成器</h1>
+    <p>一次填写 · 批量生成 · 一键复制</p>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('qa')">答疑会通知</button>
+    <button class="tab" onclick="switchTab('pitch')">竞估评审会通知</button>
+  </div>
+
+  <!-- ===================== QA TAB ===================== -->
+  <div id="panel-qa" class="tab-panel active">
+    <div class="layout-qa">
+      <!-- 左：供应商名单 -->
+      <div class="col">
+        <div class="card">
+          <div class="card-title">供应商名单</div>
+          <div class="field">
+            <label>供应商全称（每行一个）</label>
+            <textarea id="qa-suppliers" placeholder="示例：
+深圳市腾讯科技有限公司
+广州网易计算机系统有限公司
+杭州阿里巴巴网络技术有限公司" oninput="updateQaCount()"></textarea>
+            <div class="hint" id="qa-count-hint">已填 0 家</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 中：共用信息 -->
+      <div class="col">
+        <div class="card">
+          <div class="card-title">共用信息</div>
+          <div class="field">
+            <label>项目名称</label>
+            <input type="text" id="qa-project" placeholder="例如：2026 TGA 冬季赛视觉设计项目">
+          </div>
+          <div class="field">
+            <label>答疑日期</label>
+            <input type="date" id="qa-date">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>答疑开始时间</label>
+              <input type="time" id="qa-time-start" placeholder="开始">
+            </div>
+            <div class="field">
+              <label>答疑结束时间</label>
+              <input type="time" id="qa-time-end" placeholder="结束">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>会议方式</label>
+              <select id="qa-method">
+                <option value="腾讯会议">腾讯会议</option>
+                <option value="视频会议">视频会议</option>
+                <option value="线下会议">线下会议</option>
+                <option value="企业微信会议">企业微信会议</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>会议号 / 地址</label>
+              <input type="text" id="qa-location" placeholder="会议号或地点">
+            </div>
+          </div>
+          <div class="field">
+            <label>入会链接</label>
+            <input type="text" id="qa-link" placeholder="https://meeting.example.com/join/xxx">
+          </div>
+          <div class="field">
+            <label>额外提醒事项</label>
+            <div class="reminders-wrap" id="qa-reminders">
+              <div class="reminder-item" data-i="0">
+                <span class="reminder-num">①</span>
+                <input type="text" placeholder="如：请提前5分钟入会做好准备">
+                <button class="btn-rm" onclick="removeReminder(this, 'qa')">✕</button>
+              </div>
+            </div>
+            <button class="btn-add" onclick="addReminder('qa')">＋ 添加提醒事项</button>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generateQA()">生成答疑通知</button>
+        </div>
+      </div>
+
+      <!-- 右：生成结果 -->
+      <div class="col col-result">
+        <div class="card">
+          <div class="result-header">
+            <h3>生成结果</h3>
+            <button class="btn-copy-all" id="qa-copy-all-btn" onclick="copyAllQA()" style="display:none">复制全部</button>
+          </div>
+          <div id="qa-results">
+            <div class="result-empty">
+              <div class="icon">📭</div>
+              <div>填写左侧信息，点击"生成答疑通知"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PITCH TAB ===================== -->
+  <div id="panel-pitch" class="tab-panel">
+    <div class="layout-pitch">
+      <!-- 左：供应商名单 + 时间设置 -->
+      <div class="pitch-left">
+        <div class="card">
+          <div class="card-title">供应商名单</div>
+          <div class="field">
+            <label>供应商全称（每行一个）</label>
+            <textarea id="pitch-suppliers" placeholder="示例：
+深圳市腾讯科技有限公司
+广州网易计算机系统有限公司
+杭州阿里巴巴网络技术有限公司" oninput="updatePitchCount()"></textarea>
+            <div class="hint" id="pitch-count-hint">已填 0 家</div>
+          </div>
+          <div class="row2">
+            <div class="field" style="margin-top:4px">
+              <label>每家演讲（分钟）</label>
+              <input type="number" id="pitch-speech" value="15" min="5" max="120" oninput="updatePitchPreview()">
+            </div>
+            <div class="field" style="margin-top:4px">
+              <label>每家答疑（分钟）</label>
+              <input type="number" id="pitch-qa" value="10" min="5" max="60" oninput="updatePitchPreview()">
+            </div>
+          </div>
+          <div class="field" style="margin-top:4px">
+            <label>竞估开始时间</label>
+            <input type="time" id="pitch-start" value="09:30" oninput="updatePitchPreview()">
+          </div>
+        </div>
+      </div>
+
+      <!-- 中：共用信息 -->
+      <div class="col">
+        <div class="card">
+          <div class="card-title">共用信息</div>
+          <div class="field">
+            <label>项目名称</label>
+            <input type="text" id="pitch-project" placeholder="例如：2026 TGA 冬季赛视觉设计项目">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>竞估日期</label>
+              <input type="date" id="pitch-date">
+            </div>
+            <div class="field">
+              <label>进入方式</label>
+              <select id="pitch-method">
+                <option value="腾讯会议">腾讯会议</option>
+                <option value="视频会议">视频会议</option>
+                <option value="线下会议">线下会议</option>
+                <option value="企业微信会议">企业微信会议</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>入会链接</label>
+            <input type="text" id="pitch-link" placeholder="https://meeting.example.com/join/xxx">
+          </div>
+          <div class="field">
+            <label>会议号</label>
+            <input type="text" id="pitch-location" placeholder="如：123-456-789">
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>系统提交截止日期</label>
+              <input type="date" id="pitch-submit-date" placeholder="2026-07-21">
+            </div>
+            <div class="field">
+              <label>系统提交截止时间</label>
+              <input type="time" id="pitch-submit-time" value="14:00">
+            </div>
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>报价区间最低（万）</label>
+              <input type="number" id="pitch-price-min" placeholder="如：410">
+            </div>
+            <div class="field">
+              <label>报价区间最高（万）</label>
+              <input type="number" id="pitch-price-max" placeholder="如：440">
+            </div>
+          </div>
+          <div class="field">
+            <label>系统报价模板说明（固定费用条款）</label>
+            <div class="tag-select" id="pitch-template-tags">
+              <span class="tag-option" data-val="差旅" onclick="toggleTag(this)">差旅</span>
+              <span class="tag-option" data-val="场地" onclick="toggleTag(this)">场地</span>
+              <span class="tag-option" data-val="嘉宾邀请劳务" onclick="toggleTag(this)">嘉宾邀请劳务</span>
+            </div>
+            <div style="display:flex;gap:8px;margin-top:10px;">
+              <input type="text" id="pitch-template-custom" placeholder="其他固定费用，如：餐饮、住宿……" style="flex:1;margin-bottom:0">
+              <button class="btn-add" style="width:auto;padding:7px 16px" onclick="addCustomTag()">添加</button>
+            </div>
+            <div class="hint" id="pitch-template-hint" style="margin-top:6px">点击标签可多选；未选择则文案中不体现固定费用条款。</div>
+          </div>
+          <div class="field">
+            <label>额外提醒事项</label>
+            <div class="reminders-wrap" id="pitch-reminders">
+              <div class="reminder-item" data-i="0">
+                <span class="reminder-num">①</span>
+                <input type="text" placeholder="如：请提前5分钟入会做好准备">
+                <button class="btn-rm" onclick="removeReminder(this, 'pitch')">✕</button>
+              </div>
+            </div>
+            <button class="btn-add" onclick="addReminder('pitch')">＋ 添加提醒事项</button>
+          </div>
+          <!-- 排期预览移到这里 -->
+          <div style="margin-top:6px">
+            <div class="card-title" style="margin-bottom:8px">排期预览</div>
+            <div id="pitch-schedule-preview"></div>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" onclick="generatePitch()">生成竞估通知</button>
+        </div>
+      </div>
+
+      <!-- 下：生成结果（grid-column: 1/-1 全宽） -->
+      <div class="col col-result">
+        <div class="card">
+          <div class="result-header">
+            <h3>生成结果</h3>
+            <button class="btn-copy-all" id="pitch-copy-all-btn" onclick="copyAllPitch()" style="display:none">复制全部</button>
+          </div>
+          <div id="pitch-results">
+            <div class="result-empty">
+              <div class="icon">📭</div>
+              <div>填写左侧信息，点击"生成竞估通知"</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Helpers ───────────────────────────────────────────────────────────────
+function esc(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function pad0(n) { return String(n).padStart(2, '0'); }
+
+function parseTime(s) {
+  if (!s) return null;
+  const [hh, mm] = s.split(':').map(Number);
+  return hh * 60 + mm;
+}
+
+function addMinutes(timeStr, mins) {
+  const total = parseTime(timeStr) + mins;
+  return fmtTime(Math.floor(total / 60) % 24, total % 60);
+}
+
+function fmtTime(h, m) { return `${pad0(h)}:${pad0(m)}`; }
+
+// ─── Tab ──────────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  if (tab === 'qa') {
+    document.querySelector('.tab').classList.add('active');
+    document.getElementById('panel-qa').classList.add('active');
+  } else {
+    document.querySelectorAll('.tab')[1].classList.add('active');
+    document.getElementById('panel-pitch').classList.add('active');
+  }
+}
+
+// ─── Reminders ────────────────────────────────────────────────────────────
+const reminderLabels = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
+let reminderCounts = { qa: 1, pitch: 1 };
+
+function addReminder(type) {
+  const wrap = document.getElementById(`${type}-reminders`);
+  const n = reminderCounts[type]++;
+  const div = document.createElement('div');
+  div.className = 'reminder-item';
+  div.setAttribute('data-i', n);
+  div.innerHTML = `
+    <span class="reminder-num">${reminderLabels[n] || (n+1)}</span>
+    <input type="text" placeholder="提醒内容">
+    <button class="btn-rm" onclick="removeReminder(this,'${type}')">✕</button>
+  `;
+  wrap.appendChild(div);
+}
+
+function removeReminder(btn, type) {
+  const wrap = document.getElementById(`${type}-reminders`);
+  if (wrap.children.length <= 1) return;
+  btn.parentElement.remove();
+  Array.from(wrap.children).forEach((item, i) => {
+    item.querySelector('.reminder-num').textContent = reminderLabels[i] || (i+1);
+  });
+}
+
+function getReminders(type) {
+  const wrap = document.getElementById(`${type}-reminders`);
+  return Array.from(wrap.querySelectorAll('.reminder-item'))
+    .map(item => item.querySelector('input').value.trim())
+    .filter(Boolean);
+}
+
+// ─── Count ─────────────────────────────────────────────────────────────────
+function updateQaCount() {
+  const n = getLines('qa-suppliers').length;
+  document.getElementById('qa-count-hint').textContent = `已填 ${n} 家`;
+}
+function updatePitchCount() {
+  const n = getLines('pitch-suppliers').length;
+  document.getElementById('pitch-count-hint').textContent = `已填 ${n} 家`;
+}
+function getLines(id) {
+  return document.getElementById(id).value
+    .split('\n')
+    .map(s => s.trim())
+    .filter(Boolean);
+}
+
+// ─── Pitch preview ─────────────────────────────────────────────────────────
+function updatePitchPreview() {
+  const suppliers = getLines('pitch-suppliers');
+  const start = document.getElementById('pitch-start').value || '09:30';
+  const speech = parseInt(document.getElementById('pitch-speech').value) || 15;
+  const qa = parseInt(document.getElementById('pitch-qa').value) || 10;
+  const slot = speech + qa;
+  let cur = start;
+  let html = '<table class="preview-table"><tr><th>供应商</th><th>时间段</th></tr>';
+  suppliers.forEach((s, i) => {
+    const end = addMinutes(cur, slot);
+    html += `<tr><td>${i+1}号供应商 - ${esc(s)}</td><td>${cur} – ${end}</td></tr>`;
+    cur = end;
+  });
+  html += '</table>';
+  document.getElementById('pitch-schedule-preview').innerHTML = suppliers.length ? html : '';
+}
+
+// ─── Generate QA ───────────────────────────────────────────────────────────
+function generateQA() {
+  const suppliers = getLines('qa-suppliers');
+  const project = document.getElementById('qa-project').value.trim();
+  const date = document.getElementById('qa-date').value;
+  const timeStart = document.getElementById('qa-time-start').value;
+  const timeEnd = document.getElementById('qa-time-end').value;
+  const method = document.getElementById('qa-method').value;
+  const location = document.getElementById('qa-location').value.trim();
+  const link = document.getElementById('qa-link').value.trim();
+  const reminders = getReminders('qa');
+
+  if (!suppliers.length) { toast('请填写供应商名单'); return; }
+  if (!project) { toast('请填写项目名称'); return; }
+  if (!date) { toast('请选择答疑日期'); return; }
+  if (!timeStart || !timeEnd) { toast('请填写答疑时间段'); return; }
+
+  const dateStr = date.replace(/-/g, '/');
+
+  const cards = suppliers.map((name, i) => {
+    const num = i + 1;
+    let body = `【答疑会通知】\n\n`;
+    body += `尊敬的 ${name}：\n\n`;
+    body += `您好！感谢贵司参与「${project}」，现通知答疑会安排如下：\n\n`;
+    body += `【会议信息】\n`;
+    body += `　• 项目名称：${project}\n`;
+    body += `　• 答疑日期：${dateStr}\n`;
+    body += `　• 答疑时间：${timeStart} – ${timeEnd}\n`;
+    body += `　• 进入方式：${method}\n`;
+    if (location) body += `　• ${method.includes('线下') ? '会议地点' : '会议号码'}：${location}\n`;
+    if (link) body += `　• 入会链接：${link}\n\n`;
+    body += `【重要提醒】\n`;
+    body += `　• 请以「${num}号供应商」格式命名入会名称，以便工作人员核验。\n`;
+    reminders.forEach(r => { body += `　• ${r}\n`; });
+    return { tag: `${num}号  ${name}`, text: body };
+  });
+
+  renderCards(cards, 'qa-results', 'qa');
+  document.getElementById('qa-copy-all-btn').style.display = suppliers.length ? 'inline-block' : 'none';
+}
+
+// ─── Template tags ─────────────────────────────────────────────────────────
+function toggleTag(el) {
+  el.classList.toggle('active');
+}
+function addCustomTag() {
+  const input = document.getElementById('pitch-template-custom');
+  const val = input.value.trim();
+  if (!val) return;
+  const wrap = document.getElementById('pitch-template-tags');
+  const span = document.createElement('span');
+  span.className = 'tag-option active';
+  span.setAttribute('data-val', val);
+  span.textContent = val;
+  span.onclick = function() { toggleTag(this); };
+  wrap.appendChild(span);
+  input.value = '';
+}
+function getSelectedTemplateTags() {
+  return Array.from(document.querySelectorAll('#pitch-template-tags .tag-option.active'))
+    .map(el => el.getAttribute('data-val'))
+    .filter(Boolean);
+}
+
+// ─── Generate Pitch ────────────────────────────────────────────────────────
+function generatePitch() {
+  const suppliers = getLines('pitch-suppliers');
+  const project = document.getElementById('pitch-project').value.trim();
+  const date = document.getElementById('pitch-date').value;
+  const method = document.getElementById('pitch-method').value;
+  const location = document.getElementById('pitch-location').value.trim();
+  const link = document.getElementById('pitch-link').value.trim();
+  const speech = parseInt(document.getElementById('pitch-speech').value) || 15;
+  const qa = parseInt(document.getElementById('pitch-qa').value) || 10;
+  const start = document.getElementById('pitch-start').value || '09:30';
+  const reminders = getReminders('pitch');
+
+  // 新增字段
+  const submitDate = document.getElementById('pitch-submit-date').value;
+  const submitTime = document.getElementById('pitch-submit-time').value;
+  const priceMin = document.getElementById('pitch-price-min').value.trim();
+  const priceMax = document.getElementById('pitch-price-max').value.trim();
+  const templateTags = getSelectedTemplateTags();
+
+  if (!suppliers.length) { toast('请填写供应商名单'); return; }
+  if (!project) { toast('请填写项目名称'); return; }
+  if (!date) { toast('请选择竞估日期'); return; }
+
+  const dateStr = date.replace(/-/g, '/');
+  const submitDateStr = submitDate ? submitDate.replace(/-/g, '/') : '';
+  const slot = speech + qa;
+  const cards = [];
+  let cur = start;
+
+  suppliers.forEach((name, i) => {
+    const num = i + 1;
+    const slotEnd = addMinutes(cur, slot);
+    const joinStart = addMinutes(cur, -5);
+
+    let body = `【竞估评审会通知】\n\n`;
+    body += `尊敬的 ${name}：\n\n`;
+    body += `您好！感谢贵司参与「${project}」，现通知竞估评审会安排如下：\n\n`;
+
+    // ── 会议信息 ──
+    body += `【会议信息】\n`;
+    body += `　• 项目名称：${project}\n`;
+    body += `　• 竞估日期：${dateStr}\n`;
+    body += `　• 竞估时间：${cur} – ${slotEnd}\n`;
+    body += `　• 进入方式：${method}\n`;
+    if (link)  body += `　• 入会链接：${link}\n`;
+    if (location) body += `　• 会议号码：${location}\n`;
+    body += `\n`;
+
+    // ── 时间分配 ──
+    body += `【时间分配】\n`;
+    body += `　• 演讲陈述：${speech} 分钟\n`;
+    body += `　• 评委答疑：${qa} 分钟\n\n`;
+
+    // ── 重要节点 ──
+    body += `【重要节点】\n`;
+    if (submitDateStr && submitTime) {
+      body += `　• 系统提交方案及报价时间：${submitDateStr}  ${submitTime}\n`;
+    }
+    body += `　• 供应商代号：${num}号（未改名不可入会）\n\n`;
+
+    // ── 报价规范 ──
+    body += `【报价规范】\n`;
+    body += `　1. 请根据方案进行报价，请尽可能考虑一场赛事所涵盖所有条目，项目为预算制，未有大变动或调整，请勿随意增加预算，如发现此情况将视情节严重进行处罚。\n`;
+    if (priceMin && priceMax) {
+      body += `　2. 本次使用竞争性综合评估（技术分+商务分），报价区间请控制在${priceMin}~${priceMax}万之间，不允许超预算报价。\n`;
+    } else {
+      body += `　2. 本次使用竞争性综合评估（技术分+商务分），报价区间请控制在合理范围内，不允许超预算报价。\n`;
+    }
+    if (templateTags.length) {
+      const joined = templateTags.join('、');
+      body += `　3. 请使用系统报价模板，报价模板已固定了${joined}，此为预估，实际执行期间根据具体情况增减。\n`;
+    } else {
+      body += `　3. 请使用系统报价模板。\n`;
+    }
+    body += `\n`;
+
+    // ── 重要提醒 ──
+    body += `【重要提醒】\n`;
+    body += `　• 请于 ${joinStart} 前入会候场。\n`;
+    body += `　• 请以「${num}号供应商」格式命名入会名称，以便工作人员核验。\n`;
+    body += `　• 请提前准备好演讲材料，确保设备正常。\n`;
+    reminders.forEach(r => { body += `　• ${r}\n`; });
+
+    cards.push({ tag: `${num}号  ${name}`, text: body });
+    cur = slotEnd;
+  });
+
+  renderCards(cards, 'pitch-results', 'pitch');
+  document.getElementById('pitch-copy-all-btn').style.display = suppliers.length ? 'inline-block' : 'none';
+}
+
+// ─── Render cards ──────────────────────────────────────────────────────────
+function renderCards(cards, containerId, type) {
+  const container = document.getElementById(containerId);
+  container.innerHTML = `<div class="result-grid">` +
+    cards.map((c, i) => `
+    <div class="notice-card">
+      <span class="supplier-tag">${esc(c.tag)}</span>
+      <button class="btn-copy-single" onclick="copySingle(this, ${i}, '${type}')">复制</button>
+      <pre>${esc(c.text)}</pre>
+    </div>
+  `).join('') + `</div>`;
+  container._cards = cards;
+}
+
+function copySingle(btn, idx, type) {
+  const container = document.getElementById(type === 'qa' ? 'qa-results' : 'pitch-results');
+  doCopy(container._cards[idx].text);
+  btn.textContent = '已复制';
+  btn.classList.add('copied');
+  setTimeout(() => {
+    btn.textContent = '复制';
+    btn.classList.remove('copied');
+  }, 1800);
+}
+
+function copyAllQA() {
+  const text = document.getElementById('qa-results')._cards.map(c => c.text).join('\n\n' + '─'.repeat(30) + '\n\n');
+  doCopy(text);
+  toast('全部答疑通知已复制');
+}
+
+function copyAllPitch() {
+  const text = document.getElementById('pitch-results')._cards.map(c => c.text).join('\n\n' + '─'.repeat(30) + '\n\n');
+  doCopy(text);
+  toast('全部竞估通知已复制');
+}
+
+function doCopy(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  } else {
+    fallbackCopy(text);
+  }
+}
+
+function fallbackCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  document.body.removeChild(ta);
+}
+
+// Init
+(function init() {
+  const today = new Date();
+  const ds = `${today.getFullYear()}-${pad0(today.getMonth()+1)}-${pad0(today.getDate())}`;
+  document.getElementById('qa-date').value = ds;
+  document.getElementById('qa-time-start').value = '14:00';
+  document.getElementById('pitch-date').value = ds;
+  updatePitchPreview();
+})();
+</script>
+</body>
+</html>
